@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Кабинет администратора — Акдана · Профориентация</title>
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Lora:wght@400;500&family=Manrope:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../src/css/admin.css" />
+  </head>
+  <body>
+    <!-- 1. Экран авторизации (до входа никакие заявки и настройки не загружаются) -->
+    <main class="auth-wrap" id="admin-auth-view">
+      <div class="auth-card">
+        <a href="../" style="font-size: 0.84rem; color: var(--accent); font-weight: 600">
+          ← Вернуться на сайт
+        </a>
+        <h1 class="auth-title">Кабинет администратора</h1>
+        <p class="auth-sub">Управление заявками, настройками уведомлений и контентом лендинга.</p>
+
+        <div class="demo-banner" id="auth-demo-banner" hidden>
+          <strong>Демо-режим предпросмотра</strong>
+          База Supabase ещё не подключена — все изменения, заявки и настройки сохраняются локально в вашем браузере.
+          <div style="margin-top: 12px">
+            <button type="button" class="btn btn--warm btn--block" id="demo-quick-login-btn">
+              Войти в демо-админку в один клик
+            </button>
+          </div>
+        </div>
+
+        <form id="admin-login-form" class="form-grid" novalidate>
+          <div class="field">
+            <label for="login-email">E-mail администратора</label>
+            <input id="login-email" type="email" autocomplete="email" placeholder="akdana@example.com" required />
+          </div>
+
+          <div class="field">
+            <label for="login-password">Пароль</label>
+            <input id="login-password" type="password" autocomplete="current-password" placeholder="••••••••" required />
+          </div>
+
+          <button type="submit" class="btn btn--primary btn--block" id="login-submit-btn">Войти</button>
+
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px">
+            <button
+              type="button"
+              id="forgot-password-btn"
+              style="background: none; border: none; padding: 0; color: var(--accent); cursor: pointer; font-size: 0.85rem; text-decoration: underline"
+            >
+              Забыли пароль?
+            </button>
+          </div>
+
+          <div class="alert alert--error" id="auth-error-box" hidden></div>
+          <div class="alert alert--success" id="auth-success-box" hidden></div>
+        </form>
+      </div>
+    </main>
+
+    <!-- 2. Интерфейс админ-панели (рендерится только после проверки сессии) -->
+    <div id="admin-app-view" hidden>
+      <header class="admin-topbar">
+        <div class="admin-topbar__inner">
+          <div class="admin-brand">
+            <h1>Акдана · Админка</h1>
+            <span class="mode-pill mode-pill--demo" id="admin-mode-badge">Демо-режим</span>
+          </div>
+          <div class="admin-topbar__actions">
+            <span id="admin-user-email" style="font-size: 0.85rem; color: var(--text-secondary)"></span>
+            <a href="../" class="btn btn--secondary btn--sm" id="open-site-link">Открыть сайт ↗</a>
+            <button type="button" class="btn btn--secondary btn--sm" id="admin-logout-btn">Выйти</button>
+          </div>
+        </div>
+      </header>
+
+      <main class="admin-container">
+        <nav class="admin-tabs" aria-label="Разделы админки">
+          <button type="button" class="admin-tab is-active" id="tab-btn-crm" data-admin-tab="crm">
+            Заявки (мини-CRM)
+          </button>
+          <button type="button" class="admin-tab" id="tab-btn-settings" data-admin-tab="settings">
+            Контакты и уведомления
+          </button>
+          <button type="button" class="admin-tab" id="tab-btn-cms" data-admin-tab="cms">
+            Управление контентом (CMS)
+          </button>
+        </nav>
+
+        <!-- Раздел 1: Мини-CRM -->
+        <section id="tab-panel-crm">
+          <div class="stats-row" id="crm-stats"></div>
+
+          <div class="panel-card">
+            <div class="crm-toolbar">
+              <div class="crm-filters">
+                <input
+                  type="search"
+                  id="crm-search"
+                  placeholder="Поиск по имени, телефону или e-mail…"
+                  aria-label="Поиск заявок"
+                />
+                <select id="crm-status-filter" aria-label="Фильтр по статусу">
+                  <option value="all">Все статусы</option>
+                  <option value="new">Новая</option>
+                  <option value="in_progress">В работе</option>
+                  <option value="scheduled">Записан на консультацию</option>
+                  <option value="completed">Завершена</option>
+                  <option value="archived">Архив</option>
+                </select>
+              </div>
+              <button type="button" class="btn btn--secondary btn--sm" id="crm-export-csv-btn">
+                Экспорт в .CSV (Excel)
+              </button>
+            </div>
+
+            <div class="leads-list" id="crm-leads-list"></div>
+          </div>
+        </section>
+
+        <!-- Раздел 2: Контакты и уведомления -->
+        <section id="tab-panel-settings" hidden>
+          <div class="panel-card">
+            <h2>Публичные контакты на сайте</h2>
+            <p class="panel-desc">
+              Отображаются в подвале лендинга и используются как резервный контакт. Оставьте поле пустым — соответствующая кнопка автоматически скроется с сайта.
+            </p>
+            <form id="public-contacts-form" class="form-grid form-grid--2">
+              <div class="field">
+                <label for="contact-phone">Телефон (для клика tel:)</label>
+                <input id="contact-phone" type="text" placeholder="+7 (707) 000-00-00" />
+              </div>
+              <div class="field">
+                <label for="contact-email">Публичный E-mail</label>
+                <input id="contact-email" type="email" placeholder="hello@akdana-career.kz" />
+              </div>
+              <div class="field">
+                <label for="contact-telegram">Ссылка на Telegram</label>
+                <input id="contact-telegram" type="url" placeholder="https://t.me/username" />
+              </div>
+              <div class="field">
+                <label for="contact-whatsapp">Ссылка на WhatsApp</label>
+                <input id="contact-whatsapp" type="url" placeholder="https://wa.me/77070000000" />
+              </div>
+              <div class="field">
+                <label for="contact-instagram">Ссылка на Instagram</label>
+                <input id="contact-instagram" type="url" placeholder="https://instagram.com/username" />
+              </div>
+              <div style="grid-column: 1 / -1">
+                <button type="submit" class="btn btn--primary" id="save-contacts-btn">
+                  Сохранить публичные контакты
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <div class="panel-card">
+            <h2>Закрытые настройки получения заявок</h2>
+            <p class="panel-desc">
+              Эти адреса видны только вам и серверу уведомлений — посетители сайта их не видят. Применяются мгновенно без пересборки сайта.
+            </p>
+            <form id="private-settings-form" class="form-grid">
+              <div class="form-grid form-grid--2">
+                <div class="field">
+                  <label for="notify-email">E-mail для приёма заявок</label>
+                  <input id="notify-email" type="email" placeholder="akdana.private@gmail.com" />
+                </div>
+                <div class="field">
+                  <label for="telegram-chat-ids">Telegram Chat ID (можно несколько через запятую)</label>
+                  <input id="telegram-chat-ids" type="text" placeholder="123456789, 987654321" />
+                </div>
+              </div>
+
+              <div class="helper-box">
+                <strong>Как подключить Telegram-уведомления:</strong>
+                1) Откройте созданного для сайта бота в Telegram и нажмите <strong>/start</strong> (обязательно, иначе бот не сможет писать первым).
+                2) Узнайте свой числовой Chat ID через бота <code>@userinfobot</code> и вставьте его в поле выше. Можно указать несколько ID через запятую (например, для ассистента).
+              </div>
+
+              <div style="display: flex; flex-wrap: wrap; gap: 24px">
+                <label class="switch-row">
+                  <input id="enable-telegram" type="checkbox" checked />
+                  <span>Отправлять заявки в Telegram</span>
+                </label>
+                <label class="switch-row">
+                  <input id="enable-email" type="checkbox" checked />
+                  <span>Отправлять заявки на E-mail</span>
+                </label>
+              </div>
+
+              <div style="display: flex; flex-wrap: wrap; gap: 12px">
+                <button type="submit" class="btn btn--primary" id="save-private-settings-btn">
+                  Сохранить настройки уведомлений
+                </button>
+                <button type="button" class="btn btn--warm" id="test-notify-btn">
+                  Отправить тестовое уведомление
+                </button>
+              </div>
+
+              <div class="alert" id="test-notify-result" hidden></div>
+            </form>
+          </div>
+        </section>
+
+        <!-- Раздел 3: CMS контента -->
+        <section id="tab-panel-cms" hidden>
+          <div class="panel-card">
+            <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px">
+              <div>
+                <h2>Редактирование текстов, тарифов, кейсов и фото</h2>
+                <p class="panel-desc" style="margin-bottom: 0">
+                  Любые изменения сразу отображаются на главном лендинге без пересборки.
+                </p>
+              </div>
+              <button type="button" class="btn btn--danger btn--sm" id="reset-demo-btn" hidden>
+                Сбросить демо-правки
+              </button>
+            </div>
+
+            <div class="cms-subnav" id="cms-subnav">
+              <button type="button" class="cms-subbtn is-active" data-cms-section="hero">Первый экран</button>
+              <button type="button" class="cms-subbtn" data-cms-section="method">Познавательный блок и наука</button>
+              <button type="button" class="cms-subbtn" data-cms-section="tariffs">Тарифы и форматы</button>
+              <button type="button" class="cms-subbtn" data-cms-section="expert">Об эксперте и сертификаты</button>
+              <button type="button" class="cms-subbtn" data-cms-section="cases">Кейсы и отзывы</button>
+              <button type="button" class="cms-subbtn" data-cms-section="faq">Вопросы (FAQ)</button>
+            </div>
+
+            <div id="cms-editor-root"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <div class="toast" id="admin-toast" hidden></div>
+
+    <script type="module" src="../src/js/admin.js"></script>
+  </body>
+</html>

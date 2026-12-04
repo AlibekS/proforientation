@@ -1,0 +1,47 @@
+:root {
+  /* Цветовая палитра (тёплые природные тона) */
+  --bg-page: #FAF8F5;
+  --bg-surface: #FFFFFF;
+  --bg-sand: #F1ECE4;
+  --bg-sand-soft: #F6F3ED;
+
+  --text-primary: #2B2D2F;
+  --text-secondary: #63615D;
+  --text-muted: #84817B;
+
+  --accent: #5C7C70;
+  --accent-hover: #4B675C;
+  --accent-soft: #EBF1EE;
+  --accent-contrast: #FFFFFF;
+
+  --warm: #C27D60;
+  --warm-hover: #AD6B50;
+  --warm-soft: #F7ECE6;
+
+  --border-subtle: rgba(43, 45, 47, 0.09);
+  --border-strong: rgba(43, 45, 47, 0.18);
+  --error: #B4493C;
+  --error-bg: #FBF0EE;
+  --success: #3F6B57;
+  --success-bg: #EBF4EF;
+
+  /* Типографика */
+  --font-serif: 'Lora', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+  /* Сетка и радиусы */
+  --container-max: 1180px;
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 22px;
+  --radius-xl: 30px;
+
+  /* Мягкая тактильная глубина */
+  --shadow-card: 0 4px 20px rgba(43, 45, 47, 0.045), 0 1px 3px rgba(43, 45, 47, 0.03);
+  --shadow-elevated: 0 16px 44px rgba(43, 45, 47, 0.085), 0 2px 8px rgba(43, 45, 47, 0.04);
+
+  /* Плавность */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-fast: 180ms var(--ease-out);
+  --transition-base: 280ms var(--ease-out);
+}

@@ -1,0 +1,675 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Акдана — Профориентация и выбор карьерного направления</title>
+    <meta
+      name="description"
+      content="Индивидуальные консультации по профориентации для взрослых специалистов (22–45 лет), старшеклассников и студентов. Диагностика сильных сторон, научный подход и пошаговый план на 3–6 месяцев."
+    />
+    <link rel="canonical" id="canonical-link" href="__SITE_URL__/" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+
+    <!-- OpenGraph для красивого превью в Telegram / WhatsApp -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="__SITE_URL__/" />
+    <meta property="og:title" content="Акдана — Профориентация и выбор карьерного вектора" />
+    <meta
+      property="og:description"
+      content="Понять свои сильные стороны, подходящую рабочую среду и получить конкретный маршрут развития — без шаблонных тестов и давления."
+    />
+    <meta property="og:image" content="__SITE_URL__/img/og-cover.webp" />
+    <meta property="og:locale" content="ru_RU" />
+
+    <!-- Типографика: Lora + Manrope с поддержкой кириллицы -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=Manrope:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./src/css/styles.css" />
+  </head>
+  <body>
+    <script>
+      document.documentElement.classList.add('js-animate');
+    </script>
+
+    <!-- 1. Шапка -->
+    <header class="site-header" id="top">
+      <div class="container header-inner">
+        <a href="#top" class="brand" aria-label="Наверх страницы">
+          <img src="./favicon.svg" alt="" class="brand-mark" width="30" height="30" />
+          <span>Акдана</span>
+          <span class="brand-sub">Профориентация</span>
+        </a>
+
+        <nav class="nav-desktop" aria-label="Основная навигация">
+          <a href="#for-whom" class="nav-link">Кому подойдёт</a>
+          <a href="#method" class="nav-link">О методе</a>
+          <a href="#science" class="nav-link">Научная база</a>
+          <a href="#process" class="nav-link">Этапы и форматы</a>
+          <a href="#cases" class="nav-link">Кейсы</a>
+          <a href="#faq" class="nav-link">Вопросы</a>
+        </nav>
+
+        <div class="header-actions">
+          <button
+            type="button"
+            class="btn btn--primary btn--sm header-cta"
+            id="header-cta-btn"
+            data-open-modal
+            data-source="Кнопка в шапке"
+          >
+            Записаться
+          </button>
+          <button
+            type="button"
+            class="burger-btn"
+            id="burger-open-btn"
+            aria-label="Открыть меню навигации"
+            aria-expanded="false"
+            aria-controls="mobile-drawer"
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <line x1="4" y1="7" x2="20" y2="7" />
+              <line x1="4" y1="12" x2="20" y2="12" />
+              <line x1="4" y1="17" x2="20" y2="17" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Мобильное меню -->
+    <div class="mobile-drawer" id="mobile-drawer" aria-hidden="true">
+      <div class="mobile-drawer__panel" role="dialog" aria-label="Мобильное меню">
+        <div class="mobile-drawer__head">
+          <span class="brand">Акдана · Меню</span>
+          <button type="button" class="modal-close" id="burger-close-btn" aria-label="Закрыть меню" style="position: static">
+            ×
+          </button>
+        </div>
+        <nav class="mobile-drawer__nav">
+          <a href="#for-whom" class="mobile-drawer__link">Кому подойдёт</a>
+          <a href="#method" class="mobile-drawer__link">О методе</a>
+          <a href="#science" class="mobile-drawer__link">Научная база</a>
+          <a href="#process" class="mobile-drawer__link">Этапы и форматы</a>
+          <a href="#career-map" class="mobile-drawer__link">Пример карьерной карты</a>
+          <a href="#cases" class="mobile-drawer__link">Кейсы</a>
+          <a href="#faq" class="mobile-drawer__link">Вопросы</a>
+        </nav>
+        <button
+          type="button"
+          class="btn btn--primary btn--block"
+          id="mobile-drawer-cta"
+          data-open-modal
+          data-source="Мобильное меню"
+        >
+          Записаться на консультацию
+        </button>
+      </div>
+    </div>
+
+    <main>
+      <!-- 2. Первый экран (Hero) -->
+      <section class="hero" id="hero">
+        <div class="container hero-grid">
+          <div>
+            <p class="hero-kicker" id="hero-kicker">
+              Индивидуальное карьерное консультирование · Онлайн и Алматы
+            </p>
+            <h1 class="h1" id="hero-title">
+              Понять свои сильные стороны и выбрать точное направление в работе или учёбе
+            </h1>
+            <p class="hero-subtitle" id="hero-subtitle">
+              Спокойная диагностика способностей, рабочих условий и задач без абстрактных тестов. Взрослым помогает увидеть, куда расти дальше без хаотичных шагов, а старшеклассникам и студентам — выбрать специальность и вуз осознанно.
+            </p>
+            <div class="hero-actions">
+              <button
+                type="button"
+                class="btn btn--primary"
+                id="hero-cta-btn"
+                data-open-modal
+                data-source="Первый экран (Hero)"
+              >
+                Записаться на консультацию
+              </button>
+              <a href="#career-map" class="btn btn--secondary" id="hero-secondary-link">
+                Посмотреть пример результата
+              </a>
+            </div>
+            <div class="hero-highlights" id="hero-highlights">
+              <div>
+                <span class="hero-highlight__label">Длительность разбора</span>
+                <span class="hero-highlight__value">90 минут + подготовка</span>
+              </div>
+              <div>
+                <span class="hero-highlight__label">На руках после встречи</span>
+                <span class="hero-highlight__value">Письменная карта и план на 3–6 месяцев</span>
+              </div>
+              <div>
+                <span class="hero-highlight__label">Формат работы</span>
+                <span class="hero-highlight__value">Онлайн по всему миру или очно</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="hero-media">
+            <div class="hero-portrait-frame">
+              <img
+                id="hero-portrait-img"
+                src="./img/akdana-portrait.webp"
+                alt="Акдана — специалист по профориентации и карьерному планированию"
+                width="896"
+                height="1200"
+                loading="eager"
+                fetchpriority="high"
+              />
+            </div>
+            <div class="hero-portrait-caption">
+              <div>
+                <strong id="hero-caption-title">Акдана</strong>
+                <span id="hero-caption-text">Специалист по профориентации и карьерному планированию</span>
+              </div>
+              <span class="caption-dot" aria-hidden="true"></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Для кого эта консультация -->
+      <section class="section section--sand" id="for-whom">
+        <div class="container">
+          <div class="section-head reveal">
+            <span class="eyebrow">Кому помогает разбор</span>
+            <h2 class="h2">Четыре ситуации, с которыми приходят чаще всего</h2>
+            <p class="lead-text">
+              Консультация не подталкивает к резкой смене жизни. Она нужна, чтобы опереться на реальные факты о себе и выбрать следующий шаг расчётливо.
+            </p>
+          </div>
+          <div class="audience-grid" id="audiences-list"></div>
+        </div>
+      </section>
+
+      <!-- 4. Познавательный блок с изображениями + CTA под ним -->
+      <section class="section" id="method">
+        <div class="container">
+          <div class="section-head reveal">
+            <span class="eyebrow" id="edu-eyebrow">Почему обычные тесты не решают задачу</span>
+            <h2 class="h2" id="edu-title">Чем глубокая профориентация отличается от опросников на 15 минут</h2>
+            <p class="lead-text" id="edu-lead">
+              Бесплатный тест даёт общий ярлык вроде «вы коммуникабельный аналитик» или список из 25 случайных профессий. На практике выбор зависит не только от интересов, но и от темпа работы, способа принятия решений, ценностей и требований рынка.
+            </p>
+          </div>
+
+          <div class="edu-stack" id="edu-subblocks"></div>
+
+          <!-- Обязательная CTA-кнопка строго под познавательным блоком -->
+          <div class="edu-cta-banner reveal">
+            <div class="edu-cta-banner__copy">
+              <h3 class="h3" id="edu-cta-title">Разберите вашу ситуацию на индивидуальной консультации</h3>
+              <p id="edu-cta-subtitle">
+                Оставьте контакты — уточним задачу в переписке, подберём удобный формат диагностики и согласуем время встречи.
+              </p>
+            </div>
+            <button
+              type="button"
+              class="btn btn--primary"
+              id="edu-cta-btn"
+              data-open-modal
+              data-source="Кнопка под познавательным блоком"
+            >
+              Записаться на консультацию
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. Почему профориентация работает (Факты и научная база) -->
+      <section class="section section--soft" id="science">
+        <div class="container">
+          <div class="section-head reveal">
+            <span class="eyebrow" id="science-eyebrow">Научная база и рациональность</span>
+            <h2 class="h2" id="science-title">Почему профориентация работает: опора на исследования, а не интуицию</h2>
+            <p class="lead-text" id="science-subtitle">
+              В работе используются проверенные модели карьерной психологии — без выдуманных процентов, гороскопов и обещаний «успеха за 3 дня».
+            </p>
+          </div>
+          <div class="science-grid" id="science-list"></div>
+        </div>
+      </section>
+
+      <!-- 6. Как проходит работа, Пример карьерной карты и Форматы/Тарифы -->
+      <section class="section" id="process">
+        <div class="container">
+          <div class="section-head reveal">
+            <span class="eyebrow">Структура работы</span>
+            <h2 class="h2">Как проходит консультация: от заявки до готового плана</h2>
+            <p class="lead-text">
+              Весь процесс организован так, чтобы не тратить время встречи на заполнение тестов, а посвятить 90 минут анализу и конкретным решениям.
+            </p>
+          </div>
+
+          <div class="steps-grid" id="steps-list"></div>
+
+          <!-- Интерактивное превью итогового результата -->
+          <div class="career-map-box reveal" id="career-map">
+            <div class="career-map__header">
+              <div>
+                <span class="eyebrow eyebrow--warm" id="map-eyebrow">Наглядный пример результата</span>
+                <h3 class="h2" id="map-title">Что именно остаётся у вас на руках после консультации</h3>
+                <p class="lead-text" id="map-subtitle" style="margin-top: 8px; max-width: 660px">
+                  Переключите аудиторию и вкладки ниже, чтобы посмотреть фрагмент реальной структуры итоговой карьерной карты.
+                </p>
+              </div>
+              <div class="track-switch" role="group" aria-label="Выбор трека примера">
+                <button type="button" class="track-btn is-active" id="track-adult-btn" data-track="adult">
+                  Взрослый специалист
+                </button>
+                <button type="button" class="track-btn" id="track-student-btn" data-track="student">
+                  Старшеклассник · Студент
+                </button>
+              </div>
+            </div>
+
+            <div class="map-profile-bar" id="map-profile-title"></div>
+
+            <div class="map-tabs" role="tablist" aria-label="Разделы карьерной карты">
+              <button
+                type="button"
+                class="map-tab-btn is-active"
+                id="map-tab-strengths"
+                role="tab"
+                aria-selected="true"
+                data-map-tab="strengths"
+              >
+                1. Сильные стороны и среда
+              </button>
+              <button
+                type="button"
+                class="map-tab-btn"
+                id="map-tab-directions"
+                role="tab"
+                aria-selected="false"
+                data-map-tab="directions"
+              >
+                2. Подходящие направления
+              </button>
+              <button
+                type="button"
+                class="map-tab-btn"
+                id="map-tab-roadmap"
+                role="tab"
+                aria-selected="false"
+                data-map-tab="roadmap"
+              >
+                3. План на 3–6 месяцев
+              </button>
+            </div>
+
+            <div id="map-tab-content" role="tabpanel"></div>
+
+            <div class="career-map__footer">
+              <span class="career-map__note">Итоговый документ оформляется в PDF и остаётся у вас навсегда</span>
+              <button
+                type="button"
+                class="btn btn--primary btn--sm"
+                id="map-cta-btn"
+                data-open-modal
+                data-source="Пример итоговой карьерной карты"
+              >
+                Получить свою карьерную карту
+              </button>
+            </div>
+          </div>
+
+          <!-- Карточки форматов и стоимости -->
+          <div class="tariffs-head reveal" id="tariffs">
+            <span class="eyebrow">Форматы и стоимость</span>
+            <h2 class="h2">Выберите подходящий формат работы</h2>
+          </div>
+          <div class="tariffs-grid" id="tariffs-list"></div>
+        </div>
+      </section>
+
+      <!-- 7. Об эксперте (Акдана) -->
+      <section class="section section--sand" id="expert">
+        <div class="container expert-grid">
+          <div class="expert-photo reveal">
+            <img
+              id="expert-portrait-img"
+              src="./img/akdana-portrait.webp"
+              alt="Акдана — карьерный консультант и специалист по профориентации"
+              width="896"
+              height="1200"
+              loading="lazy"
+            />
+          </div>
+
+          <div class="reveal">
+            <span class="eyebrow" id="expert-eyebrow">О специалисте</span>
+            <h2 class="h2" id="expert-name">Акдана</h2>
+            <p class="expert-role" id="expert-role">Специалист по профориентации и карьерному планированию</p>
+            <p class="expert-bio" id="expert-bio"></p>
+
+            <h3 class="expert-subhead">Принципы работы</h3>
+            <ul class="expert-list" id="expert-principles"></ul>
+
+            <h3 class="expert-subhead">Квалификация и база</h3>
+            <ul class="expert-list" id="expert-education"></ul>
+
+            <h3 class="expert-subhead">Сертификаты (нажмите для увеличения)</h3>
+            <div class="certs-grid" id="expert-certs"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 8. Кейсы и отзывы -->
+      <section class="section" id="cases">
+        <div class="container">
+          <div class="cases-header reveal">
+            <div class="section-head">
+              <span class="eyebrow">Кейсы и результаты</span>
+              <h2 class="h2">С чем приходят клиенты и к каким решениям мы приходим</h2>
+              <p class="lead-text">
+                Примеры реальных разборов — от корректировки роли внутри текущей профессии до осознанного выбора вуза.
+              </p>
+            </div>
+            <div class="slider-controls">
+              <button type="button" class="slider-btn" id="cases-prev-btn" aria-label="Предыдущий кейс">
+                ←
+              </button>
+              <button type="button" class="slider-btn" id="cases-next-btn" aria-label="Следующий кейс">
+                →
+              </button>
+            </div>
+          </div>
+
+          <div class="cases-viewport" id="cases-viewport">
+            <div class="cases-track" id="cases-track"></div>
+          </div>
+          <div class="slider-dots" id="cases-dots" aria-label="Навигация по кейсам"></div>
+        </div>
+      </section>
+
+      <!-- 9. Частые вопросы (FAQ) -->
+      <section class="section section--soft" id="faq">
+        <div class="container faq-layout">
+          <div class="reveal">
+            <span class="eyebrow">Частые вопросы</span>
+            <h2 class="h2">Понятные детали до записи</h2>
+            <p class="lead-text">
+              Если не нашли ответ на свой вопрос, просто укажите контакты в форме ниже — расскажу о формате лично до оплаты.
+            </p>
+          </div>
+          <div class="faq-list" id="faq-list"></div>
+        </div>
+      </section>
+
+      <!-- 10. Финальная стационарная форма записи -->
+      <section class="section" id="apply">
+        <div class="container">
+          <div class="apply-card reveal">
+            <div>
+              <span class="eyebrow eyebrow--warm">Запись на консультацию</span>
+              <h2 class="h2">Готовы разобрать ваш запрос спокойно и предметно?</h2>
+              <p class="lead-text">
+                Оставьте имя, телефон и e-mail. Это ни к чему не обязывает: сначала мы уточним вашу задачу, и только после согласования формата и времени подтвердим бронь.
+              </p>
+              <ul class="apply-expectations">
+                <li>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                  <span>Свяжусь в течение рабочего дня в мессенджере или по e-mail</span>
+                </li>
+                <li>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                  <span>Подскажу, какой формат подойдёт лучше — для взрослого или подростка</span>
+                </li>
+                <li>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                  <span>Отправлю предварительную анкету и методики до сессии</span>
+                </li>
+              </ul>
+            </div>
+
+            <form class="lead-form" id="bottom-lead-form" novalidate data-source="Финальная форма внизу">
+              <div>
+                <span class="form-chips-label">Что сейчас актуальнее всего? (необязательно)</span>
+                <div class="form-chips" role="group" aria-label="Тема запроса">
+                  <button type="button" class="chip-btn" data-chip="Понять сильные стороны">Понять сильные стороны</button>
+                  <button type="button" class="chip-btn" data-chip="Вектор роста в профессии">Вектор роста</button>
+                  <button type="button" class="chip-btn" data-chip="Переход в смежную/новую сферу">Смежная сфера</button>
+                  <button type="button" class="chip-btn" data-chip="Выбор вуза и специальности">Выбор вуза / профессии</button>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="bottom-name">Ваше имя *</label>
+                <input
+                  id="bottom-name"
+                  name="name"
+                  type="text"
+                  autocomplete="name"
+                  placeholder="Например, Алия"
+                  required
+                />
+                <span class="field-error" data-error-for="name"></span>
+              </div>
+
+              <div class="field">
+                <label for="bottom-phone">Номер телефона (WhatsApp / Telegram) *</label>
+                <input
+                  id="bottom-phone"
+                  name="phone"
+                  type="tel"
+                  autocomplete="tel"
+                  placeholder="+7 (701) 000-00-00"
+                  required
+                />
+                <span class="field-error" data-error-for="phone"></span>
+              </div>
+
+              <div class="field">
+                <label for="bottom-email">E-mail *</label>
+                <input
+                  id="bottom-email"
+                  name="email"
+                  type="email"
+                  autocomplete="email"
+                  placeholder="name@example.com"
+                  required
+                />
+                <span class="field-error" data-error-for="email"></span>
+              </div>
+
+              <div class="honeypot-field" aria-hidden="true">
+                <label for="bottom-website">Сайт</label>
+                <input id="bottom-website" name="website_url" type="text" tabindex="-1" autocomplete="off" />
+              </div>
+
+              <div class="field">
+                <label class="consent-row">
+                  <input id="bottom-consent" name="consent" type="checkbox" required />
+                  <span>
+                    Соглашаюсь с
+                    <button type="button" class="link-inline" data-open-privacy>
+                      политикой обработки персональных данных
+                    </button>
+                  </span>
+                </label>
+                <span class="field-error" data-error-for="consent"></span>
+              </div>
+
+              <div class="turnstile-slot" data-turnstile-slot="bottom"></div>
+
+              <button type="submit" class="btn btn--primary btn--block" id="bottom-submit-btn">
+                Отправить заявку
+              </button>
+
+              <div class="form-status" id="bottom-form-status" role="status" hidden></div>
+            </form>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 11. Подвал (Footer) -->
+    <footer class="site-footer">
+      <div class="container">
+        <div class="footer-grid">
+          <div>
+            <a href="#top" class="brand">
+              <img src="./favicon.svg" alt="" class="brand-mark" width="28" height="28" />
+              <span>Акдана</span>
+            </a>
+            <p class="footer-desc">
+              Индивидуальное карьерное консультирование и профориентация для взрослых специалистов, старшеклассников и студентов.
+            </p>
+          </div>
+
+          <div>
+            <h3 class="footer-heading">Прямые контакты</h3>
+            <div class="footer-links">
+              <a id="footer-phone-link" href="tel:+77070000000">+7 (707) 000-00-00</a>
+              <a id="footer-email-link" href="mailto:hello@akdana-career.kz">hello@akdana-career.kz</a>
+            </div>
+          </div>
+
+          <div>
+            <h3 class="footer-heading">Мессенджеры и соцсети</h3>
+            <div class="social-pills">
+              <a id="footer-tg-link" class="social-pill" href="https://t.me/akdana_career" target="_blank" rel="noopener noreferrer">
+                Telegram
+              </a>
+              <a id="footer-wa-link" class="social-pill" href="https://wa.me/77070000000" target="_blank" rel="noopener noreferrer">
+                WhatsApp
+              </a>
+              <a id="footer-ig-link" class="social-pill" href="https://instagram.com/akdana.career" target="_blank" rel="noopener noreferrer">
+                Instagram
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div class="footer-bottom">
+          <span>© <span id="footer-year">2026</span> Акдана · Профориентация</span>
+          <div class="footer-legal-links">
+            <button type="button" class="link-inline" id="footer-privacy-btn" data-open-privacy>
+              Политика обработки данных
+            </button>
+            <a href="./admin/" id="footer-admin-link">Кабинет специалиста</a>
+          </div>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Модальное окно заявки -->
+    <div class="modal" id="lead-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" hidden>
+      <div class="modal-dialog">
+        <button type="button" class="modal-close" id="lead-modal-close" aria-label="Закрыть окно">×</button>
+        <span class="modal-context-badge" id="modal-source-badge" hidden></span>
+        <h2 class="h3" id="modal-title">Запись на консультацию</h2>
+        <p class="modal-sub">
+          Оставьте контакты — я свяжусь с вами, уточню запрос и предложу удобное время для встречи.
+        </p>
+
+        <form class="lead-form" id="modal-lead-form" novalidate data-source="Модальная форма">
+          <div>
+            <span class="form-chips-label">Что сейчас актуальнее всего? (необязательно)</span>
+            <div class="form-chips" role="group" aria-label="Тема запроса">
+              <button type="button" class="chip-btn" data-chip="Понять сильные стороны">Понять сильные стороны</button>
+              <button type="button" class="chip-btn" data-chip="Вектор роста в профессии">Вектор роста</button>
+              <button type="button" class="chip-btn" data-chip="Переход в смежную/новую сферу">Смежная сфера</button>
+              <button type="button" class="chip-btn" data-chip="Выбор вуза и специальности">Выбор вуза / профессии</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="modal-name">Ваше имя *</label>
+            <input id="modal-name" name="name" type="text" autocomplete="name" placeholder="Например, Алия" required />
+            <span class="field-error" data-error-for="name"></span>
+          </div>
+
+          <div class="field">
+            <label for="modal-phone">Номер телефона *</label>
+            <input id="modal-phone" name="phone" type="tel" autocomplete="tel" placeholder="+7 (701) 000-00-00" required />
+            <span class="field-error" data-error-for="phone"></span>
+          </div>
+
+          <div class="field">
+            <label for="modal-email">E-mail *</label>
+            <input id="modal-email" name="email" type="email" autocomplete="email" placeholder="name@example.com" required />
+            <span class="field-error" data-error-for="email"></span>
+          </div>
+
+          <div class="honeypot-field" aria-hidden="true">
+            <label for="modal-website">Сайт</label>
+            <input id="modal-website" name="website_url" type="text" tabindex="-1" autocomplete="off" />
+          </div>
+
+          <div class="field">
+            <label class="consent-row">
+              <input id="modal-consent" name="consent" type="checkbox" required />
+              <span>
+                Соглашаюсь с
+                <button type="button" class="link-inline" data-open-privacy>
+                  политикой обработки персональных данных
+                </button>
+              </span>
+            </label>
+            <span class="field-error" data-error-for="consent"></span>
+          </div>
+
+          <div class="turnstile-slot" data-turnstile-slot="modal"></div>
+
+          <button type="submit" class="btn btn--primary btn--block" id="modal-submit-btn">
+            Отправить заявку
+          </button>
+
+          <div class="form-status" id="modal-form-status" role="status" hidden></div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Лайтбокс для сертификатов -->
+    <div class="modal" id="lightbox-modal" role="dialog" aria-modal="true" aria-label="Просмотр сертификата" hidden>
+      <div class="modal-dialog modal-dialog--lightbox">
+        <button type="button" class="modal-close" id="lightbox-close" aria-label="Закрыть просмотр">×</button>
+        <img id="lightbox-img" class="lightbox-img" alt="" />
+        <p id="lightbox-caption" class="lightbox-caption"></p>
+      </div>
+    </div>
+
+    <!-- Модальное окно Политики обработки персональных данных -->
+    <div class="modal" id="privacy-modal" role="dialog" aria-modal="true" aria-labelledby="privacy-title" hidden>
+      <div class="modal-dialog modal-dialog--wide">
+        <button type="button" class="modal-close" id="privacy-close" aria-label="Закрыть политику">×</button>
+        <h2 class="h3" id="privacy-title">Политика обработки персональных данных</h2>
+        <div class="privacy-copy">
+          <h4>1. Какие данные собираются</h4>
+          <p>
+            При заполнении формы записи на сайте вы добровольно передаёте имя, номер телефона, адрес электронной почты и, при желании, тему вашего запроса. Технические поля (источник формы и UTM-метки) фиксируются для понимания эффективности разделов сайта.
+          </p>
+          <h4>2. Цель обработки данных</h4>
+          <p>
+            Данные используются исключительно для связи с вами по поводу консультации по профориентации, согласования времени и отправки материалов предварительной диагностики. Данные не передаются третьим лицам и не используются для рекламных рассылок.
+          </p>
+          <h4>3. Хранение и защита</h4>
+          <p>
+            Заявки хранятся в защищённой базе данных с ограниченным доступом. Вы можете в любой момент запросить уточнение или удаление ваших контактных данных, написав на адрес электронной почты, указанный в подвале сайта.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="./src/js/main.js"></script>
+  </body>
+</html>
