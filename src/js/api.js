@@ -15,12 +15,40 @@ const STORAGE_KEYS = {
 };
 
 let supabaseClient = null;
+// Переход по ссылке «сброс пароля» из письма: Supabase шлёт событие PASSWORD_RECOVERY
+let passwordRecoveryPending = false;
+// user_id, для которого is_admin() уже подтверждён в этой вкладке
+let confirmedAdminUserId = null;
+
 function getSupabase() {
   if (CONFIG.IS_DEMO_MODE) return null;
   if (!supabaseClient) {
     supabaseClient = createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
+    // Подписываемся сразу после создания клиента, до обработки токена из URL
+    supabaseClient.auth.onAuthStateChange((event) => {
+      if (event === 'PASSWORD_RECOVERY') passwordRecoveryPending = true;
+      if (event === 'SIGNED_OUT') confirmedAdminUserId = null;
+    });
   }
   return supabaseClient;
+}
+
+/**
+ * Проверяет права администратора. Сетевая ошибка RPC — это исключение,
+ * а не «не админ», чтобы не разлогинивать администратора при сбое связи.
+ */
+async function checkIsAdmin(sb, userId) {
+  if (userId && confirmedAdminUserId === userId) return true;
+  const { data, error } = await sb.rpc('is_admin');
+  if (error) {
+    throw new Error('Не удалось проверить права администратора. Проверьте соединение и попробуйте снова.');
+  }
+  if (data) confirmedAdminUserId = userId;
+  return Boolean(data);
+}
+
+export function isPasswordRecoveryPending() {
+  return passwordRecoveryPending;
 }
 
 function deepClone(obj) {
@@ -158,7 +186,7 @@ export async function getAdminSession() {
   const session = data?.session;
   if (!session?.user) return null;
 
-  const { data: isAdmin } = await sb.rpc('is_admin');
+  const isAdmin = await checkIsAdmin(sb, session.user.id);
   if (!isAdmin) {
     await sb.auth.signOut();
     return null;
@@ -193,7 +221,7 @@ export async function signInAdmin(email, password) {
     throw new Error('Неверный e-mail или пароль.');
   }
 
-  const { data: isAdmin } = await sb.rpc('is_admin');
+  const isAdmin = await checkIsAdmin(sb, data.session.user.id);
   if (!isAdmin) {
     await sb.auth.signOut();
     recordLoginFailure();
@@ -240,12 +268,28 @@ export async function requestPasswordReset(email) {
   return { ok: true, message: 'Письмо со ссылкой для смены пароля отправлено на указанный e-mail.' };
 }
 
+export async function updateAdminPassword(newPassword) {
+  if (CONFIG.IS_DEMO_MODE) {
+    throw new Error('В демо-режиме смена пароля не требуется.');
+  }
+  const password = String(newPassword || '');
+  if (password.length < 8) {
+    throw new Error('Пароль должен содержать не менее 8 символов.');
+  }
+  const sb = getSupabase();
+  const { error } = await sb.auth.updateUser({ password });
+  if (error) throw new Error(error.message);
+  passwordRecoveryPending = false;
+}
+
 export async function signOutAdmin() {
   if (CONFIG.IS_DEMO_MODE) {
     localStorage.removeItem(STORAGE_KEYS.DEMO_SESSION);
     return;
   }
   const sb = getSupabase();
+  confirmedAdminUserId = null;
+  passwordRecoveryPending = false;
   await sb.auth.signOut();
 }
 

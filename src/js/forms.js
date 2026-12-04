@@ -31,6 +31,10 @@ function attachSmartPhoneMask(input) {
   input.addEventListener('input', (event) => {
     const raw = input.value;
     const isDelete = event?.inputType && event.inputType.startsWith('delete');
+    const caret = input.selectionStart ?? raw.length;
+    const caretAtEnd = caret >= raw.length;
+    // Сколько цифр стоит слева от курсора — по ним восстановим позицию после форматирования
+    const digitsBeforeCaret = raw.slice(0, caret).replace(/\D/g, '').length;
 
     if (!raw.trim() || (isDelete && raw.length <= 4)) {
       if (isDelete && raw.length <= 3) {
@@ -82,13 +86,24 @@ function attachSmartPhoneMask(input) {
 
     let formatted = '+7';
     if (local.length > 0) formatted += ` (${local.slice(0, 3)}`;
-    if (local.length >= 3) formatted += ')';
+    // При удалении не дописываем закрывающую скобку обратно, иначе Backspace «застревает» на «)»
+    if (local.length > 3 || (local.length === 3 && !isDelete)) formatted += ')';
     if (local.length > 3) formatted += ` ${local.slice(3, 6)}`;
     if (local.length > 6) formatted += `-${local.slice(6, 8)}`;
     if (local.length > 8) formatted += `-${local.slice(8, 10)}`;
 
     input.value = formatted;
     prevValue = formatted;
+
+    if (!caretAtEnd && document.activeElement === input) {
+      let pos = 0;
+      let seen = 0;
+      while (pos < formatted.length && seen < digitsBeforeCaret) {
+        if (/\d/.test(formatted[pos])) seen += 1;
+        pos += 1;
+      }
+      input.setSelectionRange(pos, pos);
+    }
   });
 }
 
@@ -186,12 +201,35 @@ async function mountTurnstileWidgets() {
   });
 }
 
-function buildMessengerFallbackText() {
-  const tg = currentContacts.telegram;
-  const wa = currentContacts.whatsapp;
-  if (tg) return `Можно написать напрямую в <a class="link-inline" href="${tg}" target="_blank" rel="noopener noreferrer">Telegram</a>.`;
-  if (wa) return `Можно написать напрямую в <a class="link-inline" href="${wa}" target="_blank" rel="noopener noreferrer">WhatsApp</a>.`;
-  return '';
+function resetTurnstile(slotEl, slotKey) {
+  turnstileTokens.delete(slotKey);
+  if (window.turnstile && slotEl?.dataset.widgetId) {
+    window.turnstile.reset(slotEl.dataset.widgetId);
+  }
+}
+
+// Та же нормализация, что и для ссылок в подвале (content-loader.js)
+function normalizeSocialUrl(url) {
+  const val = String(url || '').trim();
+  if (!val) return '';
+  return val.startsWith('http') ? val : `https://${val}`;
+}
+
+function buildMessengerFallback() {
+  const tg = normalizeSocialUrl(currentContacts.telegram);
+  const wa = normalizeSocialUrl(currentContacts.whatsapp);
+  const href = tg || wa;
+  if (!href) return null;
+
+  const wrap = document.createElement('span');
+  const link = document.createElement('a');
+  link.className = 'link-inline';
+  link.href = href;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  link.textContent = tg ? 'Telegram' : 'WhatsApp';
+  wrap.append('Можно написать напрямую в ', link, '.');
+  return wrap;
 }
 
 export function initForms() {
@@ -262,10 +300,7 @@ export function initForms() {
         form.dataset.requestTag = '';
         chipButtons.forEach((c) => c.classList.remove('is-active'));
 
-        if (window.turnstile && slotEl?.dataset.widgetId) {
-          window.turnstile.reset(slotEl.dataset.widgetId);
-          turnstileTokens.delete(slotKey);
-        }
+        resetTurnstile(slotEl, slotKey);
 
         if (statusBox) {
           statusBox.className = 'form-status form-status--success';
@@ -274,10 +309,13 @@ export function initForms() {
           statusBox.hidden = false;
         }
       } catch (err) {
+        // Токен Turnstile одноразовый: сервер его уже израсходовал, нужен новый
+        resetTurnstile(slotEl, slotKey);
         if (statusBox) {
           statusBox.className = 'form-status form-status--error';
-          const fallbackHtml = buildMessengerFallbackText();
-          statusBox.innerHTML = `${err instanceof Error ? err.message : 'Не удалось отправить заявку.'} ${fallbackHtml}`;
+          statusBox.textContent = `${err instanceof Error ? err.message : 'Не удалось отправить заявку.'} `;
+          const fallback = buildMessengerFallback();
+          if (fallback) statusBox.append(fallback);
           statusBox.hidden = false;
         }
       } finally {
