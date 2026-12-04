@@ -3,6 +3,7 @@ import {
   fetchPrivateSettings,
   fetchPublicContent,
   getAdminSession,
+  isPasswordRecoveryPending,
   requestPasswordReset,
   resendLeadNotification,
   resetDemoStore,
@@ -12,6 +13,7 @@ import {
   signInAdmin,
   signInDemoQuick,
   signOutAdmin,
+  updateAdminPassword,
   updateLead,
   uploadMediaFile,
 } from './api.js';
@@ -28,6 +30,9 @@ const STATUS_LABELS = {
 let allLeads = [];
 let publicContent = null;
 let currentCmsSection = 'hero';
+// Несохранённый черновик текущего раздела CMS (списки тарифов/кейсов/FAQ/эксперт).
+// Нужен, чтобы «Добавить»/«Удалить» не стирали правки и не меняли publicContent до сохранения.
+let cmsDraft = null;
 
 function escapeHtml(str) {
   return String(str ?? '')
@@ -64,6 +69,18 @@ function formatDate(iso) {
   }
 }
 
+async function runSave(button, action, successMessage) {
+  if (button) button.disabled = true;
+  try {
+    await action();
+    showToast(successMessage);
+  } catch (err) {
+    showToast(err?.message || 'Не удалось сохранить изменения.');
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
+
 // ---------- Переключение вкладок ----------
 
 function setupTabs() {
@@ -83,6 +100,7 @@ function setupTabs() {
   document.querySelectorAll('[data-cms-section]').forEach((btn) => {
     btn.addEventListener('click', () => {
       currentCmsSection = btn.dataset.cmsSection;
+      cmsDraft = null;
       document.querySelectorAll('[data-cms-section]').forEach((b) => {
         b.classList.toggle('is-active', b === btn);
       });
@@ -212,13 +230,19 @@ function renderLeadsList() {
   listEl.querySelectorAll('.lead-status-select').forEach((sel) => {
     sel.addEventListener('change', async () => {
       const id = sel.dataset.leadId;
+      const nextStatus = sel.value;
+      const prevStatus = allLeads.find((l) => l.id === id)?.status;
+      sel.disabled = true;
       try {
-        await updateLead(id, { status: sel.value });
-        allLeads = allLeads.map((l) => (l.id === id ? { ...l, status: sel.value } : l));
+        await updateLead(id, { status: nextStatus });
+        allLeads = allLeads.map((l) => (l.id === id ? { ...l, status: nextStatus } : l));
         renderCrmStats(allLeads);
         showToast('Статус заявки обновлён');
       } catch (err) {
+        if (prevStatus) sel.value = prevStatus;
         showToast(err.message);
+      } finally {
+        sel.disabled = false;
       }
     });
   });
@@ -259,7 +283,12 @@ function renderLeadsList() {
 function exportLeadsCsv() {
   const rows = getFilteredLeads();
   const headers = ['Дата', 'Имя', 'Телефон', 'E-mail', 'Запрос', 'Источник', 'Статус', 'Заметка', 'UTM Source', 'UTM Medium', 'UTM Campaign'];
-  const csvEscape = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const csvEscape = (v) => {
+    let str = String(v ?? '');
+    // Защита от CSV/formula injection в Excel/Sheets
+    if (/^[=+\-@\t\r]/.test(str)) str = `'${str}`;
+    return `"${str.replace(/"/g, '""')}"`;
+  };
 
   const lines = [
     headers.map(csvEscape).join(';'),
@@ -296,7 +325,7 @@ function exportLeadsCsv() {
 
 // ---------- Настройки контактов и уведомлений ----------
 
-async function hydrateSettingsTab() {
+async function hydrateSettingsTab(preloadedPrivateSettings) {
   const contacts = publicContent.contacts || {};
   document.getElementById('contact-phone').value = contacts.phone || '';
   document.getElementById('contact-email').value = contacts.email || '';
@@ -304,7 +333,7 @@ async function hydrateSettingsTab() {
   document.getElementById('contact-whatsapp').value = contacts.whatsapp || '';
   document.getElementById('contact-instagram').value = contacts.instagram || '';
 
-  const priv = await fetchPrivateSettings();
+  const priv = preloadedPrivateSettings || (await fetchPrivateSettings());
   document.getElementById('notify-email').value = priv.notify_email || '';
   document.getElementById('telegram-chat-ids').value = priv.telegram_chat_ids || '';
   document.getElementById('enable-telegram').checked = priv.enable_telegram !== false;
@@ -458,9 +487,14 @@ function renderCmsEditor() {
         portraitCaptionText: document.getElementById('cms-hero-caption').value.trim(),
         portraitUrl: nextPortraitUrl,
       };
-      await savePublicContentSection('hero', nextHero);
-      publicContent.hero = nextHero;
-      showToast('Первый экран сохранён');
+      await runSave(
+        e.submitter,
+        async () => {
+          await savePublicContentSection('hero', nextHero);
+          publicContent.hero = nextHero;
+        },
+        'Первый экран сохранён',
+      );
     });
     return;
   }
@@ -550,17 +584,22 @@ function renderCmsEditor() {
         title: document.getElementById('cms-sci-title').value.trim(),
         subtitle: document.getElementById('cms-sci-subtitle').value.trim(),
       };
-      await savePublicContentSection('educational', nextEdu);
-      await savePublicContentSection('science', nextSci);
-      publicContent.educational = nextEdu;
-      publicContent.science = nextSci;
-      showToast('Познавательный блок и научная база обновлены');
+      await runSave(
+        e.submitter,
+        async () => {
+          await savePublicContentSection('educational', nextEdu);
+          publicContent.educational = nextEdu;
+          await savePublicContentSection('science', nextSci);
+          publicContent.science = nextSci;
+        },
+        'Познавательный блок и научная база обновлены',
+      );
     });
     return;
   }
 
   if (currentCmsSection === 'tariffs') {
-    const tariffs = publicContent.tariffs || [];
+    const tariffs = cmsDraft || publicContent.tariffs || [];
     root.innerHTML = `
       <div id="cms-tariffs-items">
         ${tariffs
@@ -617,32 +656,8 @@ function renderCmsEditor() {
       </div>
     `;
 
-    root.querySelectorAll('.cms-del-tariff').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const idx = Number(btn.dataset.idx);
-        publicContent.tariffs.splice(idx, 1);
-        renderCmsEditor();
-      });
-    });
-
-    document.getElementById('cms-add-tariff-btn')?.addEventListener('click', () => {
-      publicContent.tariffs.push({
-        id: `tariff-${Date.now()}`,
-        badge: 'Новый формат',
-        title: 'Индивидуальная консультация',
-        price: '40 000 ₸',
-        duration: '90 минут',
-        description: 'Описание формата консультации.',
-        features: ['Предварительная диагностика', 'Разбор на сессии', 'Письменная карта'],
-        featured: false,
-        visible: true,
-      });
-      renderCmsEditor();
-    });
-
-    document.getElementById('cms-save-tariffs-btn')?.addEventListener('click', async () => {
-      const boxes = root.querySelectorAll('[data-tariff-idx]');
-      const nextTariffs = Array.from(boxes).map((box, idx) => {
+    const readTariffs = () =>
+      Array.from(root.querySelectorAll('[data-tariff-idx]')).map((box, idx) => {
         const prev = tariffs[idx] || {};
         return {
           id: prev.id || `tariff-${idx}`,
@@ -660,15 +675,49 @@ function renderCmsEditor() {
           featured: box.querySelector('[data-t-field="featured"]').checked,
         };
       });
-      await savePublicContentSection('tariffs', nextTariffs);
-      publicContent.tariffs = nextTariffs;
-      showToast('Тарифы сохранены и обновлены на сайте');
+
+    root.querySelectorAll('.cms-del-tariff').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.idx);
+        cmsDraft = readTariffs();
+        cmsDraft.splice(idx, 1);
+        renderCmsEditor();
+      });
+    });
+
+    document.getElementById('cms-add-tariff-btn')?.addEventListener('click', () => {
+      cmsDraft = readTariffs();
+      cmsDraft.push({
+        id: `tariff-${Date.now()}`,
+        badge: 'Новый формат',
+        title: 'Индивидуальная консультация',
+        price: '40 000 ₸',
+        duration: '90 минут',
+        description: 'Описание формата консультации.',
+        features: ['Предварительная диагностика', 'Разбор на сессии', 'Письменная карта'],
+        featured: false,
+        visible: true,
+      });
+      renderCmsEditor();
+    });
+
+    document.getElementById('cms-save-tariffs-btn')?.addEventListener('click', async (e) => {
+      const nextTariffs = readTariffs();
+      await runSave(
+        e.currentTarget,
+        async () => {
+          await savePublicContentSection('tariffs', nextTariffs);
+          publicContent.tariffs = nextTariffs;
+          cmsDraft = null;
+        },
+        'Тарифы сохранены и обновлены на сайте',
+      );
     });
     return;
   }
 
   if (currentCmsSection === 'expert') {
-    const expert = publicContent.expert;
+    const expert = cmsDraft || publicContent.expert;
     root.innerHTML = `
       <form id="cms-expert-form" class="form-grid">
         <div class="form-grid form-grid--2">
@@ -750,15 +799,40 @@ function renderCmsEditor() {
       );
     });
 
+    const readExpert = () => ({
+      ...expert,
+      name: document.getElementById('cms-expert-name').value.trim(),
+      role: document.getElementById('cms-expert-role').value.trim(),
+      bio: document.getElementById('cms-expert-bio').value.trim(),
+      principles: document
+        .getElementById('cms-expert-principles')
+        .value.split('\n')
+        .map((s) => s.trim())
+        .filter(Boolean),
+      education: document
+        .getElementById('cms-expert-edu')
+        .value.split('\n')
+        .map((s) => s.trim())
+        .filter(Boolean),
+      portraitUrl: nextPortrait,
+      certificates: (expert.certificates || []).map((c, idx) => ({
+        id: c.id,
+        title: root.querySelector(`[data-cert-title="${idx}"]`)?.value.trim() || c.title,
+        imageUrl: certUrls[idx] || c.imageUrl,
+      })),
+    });
+
     root.querySelectorAll('.cms-del-cert').forEach((btn) => {
       btn.addEventListener('click', () => {
-        expert.certificates.splice(Number(btn.dataset.idx), 1);
+        cmsDraft = readExpert();
+        cmsDraft.certificates.splice(Number(btn.dataset.idx), 1);
         renderCmsEditor();
       });
     });
 
     document.getElementById('cms-add-cert-btn')?.addEventListener('click', () => {
-      expert.certificates.push({
+      cmsDraft = readExpert();
+      cmsDraft.certificates.push({
         id: `cert-${Date.now()}`,
         title: 'Новый сертификат',
         imageUrl: 'img/cert-1.webp',
@@ -768,37 +842,22 @@ function renderCmsEditor() {
 
     document.getElementById('cms-expert-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const nextExpert = {
-        ...expert,
-        name: document.getElementById('cms-expert-name').value.trim(),
-        role: document.getElementById('cms-expert-role').value.trim(),
-        bio: document.getElementById('cms-expert-bio').value.trim(),
-        principles: document
-          .getElementById('cms-expert-principles')
-          .value.split('\n')
-          .map((s) => s.trim())
-          .filter(Boolean),
-        education: document
-          .getElementById('cms-expert-edu')
-          .value.split('\n')
-          .map((s) => s.trim())
-          .filter(Boolean),
-        portraitUrl: nextPortrait,
-        certificates: (expert.certificates || []).map((c, idx) => ({
-          id: c.id,
-          title: root.querySelector(`[data-cert-title="${idx}"]`)?.value.trim() || c.title,
-          imageUrl: certUrls[idx] || c.imageUrl,
-        })),
-      };
-      await savePublicContentSection('expert', nextExpert);
-      publicContent.expert = nextExpert;
-      showToast('Раздел «Об эксперте» сохранён');
+      const nextExpert = readExpert();
+      await runSave(
+        e.submitter,
+        async () => {
+          await savePublicContentSection('expert', nextExpert);
+          publicContent.expert = nextExpert;
+          cmsDraft = null;
+        },
+        'Раздел «Об эксперте» сохранён',
+      );
     });
     return;
   }
 
   if (currentCmsSection === 'cases') {
-    const cases = publicContent.cases || [];
+    const cases = cmsDraft || publicContent.cases || [];
     root.innerHTML = `
       <div>
         ${cases
@@ -845,15 +904,28 @@ function renderCmsEditor() {
       </div>
     `;
 
+    const readCases = () =>
+      Array.from(root.querySelectorAll('[data-case-idx]')).map((box, idx) => ({
+        id: cases[idx]?.id || `case-${idx}`,
+        segment: box.querySelector('[data-c-field="segment"]').value.trim(),
+        client: box.querySelector('[data-c-field="client"]').value.trim(),
+        quote: box.querySelector('[data-c-field="quote"]').value.trim(),
+        cameWith: box.querySelector('[data-c-field="cameWith"]').value.trim(),
+        analyzed: box.querySelector('[data-c-field="analyzed"]').value.trim(),
+        result: box.querySelector('[data-c-field="result"]').value.trim(),
+      }));
+
     root.querySelectorAll('.cms-del-case').forEach((btn) => {
       btn.addEventListener('click', () => {
-        publicContent.cases.splice(Number(btn.dataset.idx), 1);
+        cmsDraft = readCases();
+        cmsDraft.splice(Number(btn.dataset.idx), 1);
         renderCmsEditor();
       });
     });
 
     document.getElementById('cms-add-case-btn')?.addEventListener('click', () => {
-      publicContent.cases.push({
+      cmsDraft = readCases();
+      cmsDraft.push({
         id: `case-${Date.now()}`,
         segment: 'Взрослый · Консультация',
         quote: '«Цитата клиента после консультации».',
@@ -865,26 +937,23 @@ function renderCmsEditor() {
       renderCmsEditor();
     });
 
-    document.getElementById('cms-save-cases-btn')?.addEventListener('click', async () => {
-      const boxes = root.querySelectorAll('[data-case-idx]');
-      const nextCases = Array.from(boxes).map((box, idx) => ({
-        id: cases[idx]?.id || `case-${idx}`,
-        segment: box.querySelector('[data-c-field="segment"]').value.trim(),
-        client: box.querySelector('[data-c-field="client"]').value.trim(),
-        quote: box.querySelector('[data-c-field="quote"]').value.trim(),
-        cameWith: box.querySelector('[data-c-field="cameWith"]').value.trim(),
-        analyzed: box.querySelector('[data-c-field="analyzed"]').value.trim(),
-        result: box.querySelector('[data-c-field="result"]').value.trim(),
-      }));
-      await savePublicContentSection('cases', nextCases);
-      publicContent.cases = nextCases;
-      showToast('Кейсы и отзывы сохранены');
+    document.getElementById('cms-save-cases-btn')?.addEventListener('click', async (e) => {
+      const nextCases = readCases();
+      await runSave(
+        e.currentTarget,
+        async () => {
+          await savePublicContentSection('cases', nextCases);
+          publicContent.cases = nextCases;
+          cmsDraft = null;
+        },
+        'Кейсы и отзывы сохранены',
+      );
     });
     return;
   }
 
   if (currentCmsSection === 'faq') {
-    const faq = publicContent.faq || [];
+    const faq = cmsDraft || publicContent.faq || [];
     root.innerHTML = `
       <div>
         ${faq
@@ -913,15 +982,24 @@ function renderCmsEditor() {
       </div>
     `;
 
+    const readFaq = () =>
+      Array.from(root.querySelectorAll('[data-faq-idx]')).map((box, idx) => ({
+        id: faq[idx]?.id || `faq-${idx}`,
+        question: box.querySelector('[data-f-field="question"]').value.trim(),
+        answer: box.querySelector('[data-f-field="answer"]').value.trim(),
+      }));
+
     root.querySelectorAll('.cms-del-faq').forEach((btn) => {
       btn.addEventListener('click', () => {
-        publicContent.faq.splice(Number(btn.dataset.idx), 1);
+        cmsDraft = readFaq();
+        cmsDraft.splice(Number(btn.dataset.idx), 1);
         renderCmsEditor();
       });
     });
 
     document.getElementById('cms-add-faq-btn')?.addEventListener('click', () => {
-      publicContent.faq.push({
+      cmsDraft = readFaq();
+      cmsDraft.push({
         id: `faq-${Date.now()}`,
         question: 'Новый вопрос',
         answer: 'Подробный ответ на вопрос.',
@@ -929,16 +1007,17 @@ function renderCmsEditor() {
       renderCmsEditor();
     });
 
-    document.getElementById('cms-save-faq-btn')?.addEventListener('click', async () => {
-      const boxes = root.querySelectorAll('[data-faq-idx]');
-      const nextFaq = Array.from(boxes).map((box, idx) => ({
-        id: faq[idx]?.id || `faq-${idx}`,
-        question: box.querySelector('[data-f-field="question"]').value.trim(),
-        answer: box.querySelector('[data-f-field="answer"]').value.trim(),
-      }));
-      await savePublicContentSection('faq', nextFaq);
-      publicContent.faq = nextFaq;
-      showToast('Раздел FAQ обновлён');
+    document.getElementById('cms-save-faq-btn')?.addEventListener('click', async (e) => {
+      const nextFaq = readFaq();
+      await runSave(
+        e.currentTarget,
+        async () => {
+          await savePublicContentSection('faq', nextFaq);
+          publicContent.faq = nextFaq;
+          cmsDraft = null;
+        },
+        'Раздел FAQ обновлён',
+      );
     });
   }
 }
@@ -946,6 +1025,16 @@ function renderCmsEditor() {
 // ---------- Жизненный цикл входа и загрузки данных ----------
 
 async function enterAuthorizedApp(session) {
+  // Сначала загружаем данные: при ошибке остаёмся на экране входа, где её видно
+  const [nextContent, nextLeads, privateSettings] = await Promise.all([
+    fetchPublicContent(),
+    fetchLeads(),
+    fetchPrivateSettings(),
+  ]);
+  publicContent = nextContent;
+  allLeads = nextLeads;
+  cmsDraft = null;
+
   document.getElementById('admin-auth-view').hidden = true;
   document.getElementById('admin-app-view').hidden = false;
 
@@ -960,19 +1049,33 @@ async function enterAuthorizedApp(session) {
   if (emailSpan) emailSpan.textContent = session.email;
   if (resetBtn) resetBtn.hidden = !CONFIG.IS_DEMO_MODE;
 
-  publicContent = await fetchPublicContent();
-  allLeads = await fetchLeads();
-
   renderLeadsList();
-  await hydrateSettingsTab();
+  await hydrateSettingsTab(privateSettings);
   renderCmsEditor();
 }
 
 function showLoginView() {
   document.getElementById('admin-app-view').hidden = true;
   document.getElementById('admin-auth-view').hidden = false;
+  document.getElementById('admin-login-form').hidden = false;
+  document.getElementById('admin-recovery-form').hidden = true;
   const demoBanner = document.getElementById('auth-demo-banner');
   if (demoBanner) demoBanner.hidden = !CONFIG.IS_DEMO_MODE;
+}
+
+function showPasswordRecoveryView() {
+  document.getElementById('admin-app-view').hidden = true;
+  document.getElementById('admin-auth-view').hidden = false;
+  document.getElementById('admin-login-form').hidden = true;
+  document.getElementById('admin-recovery-form').hidden = false;
+  document.getElementById('auth-demo-banner').hidden = true;
+}
+
+function showAuthError(message) {
+  const errBox = document.getElementById('auth-error-box');
+  if (!errBox) return;
+  errBox.textContent = message;
+  errBox.hidden = false;
 }
 
 async function initAdmin() {
@@ -986,6 +1089,7 @@ async function initAdmin() {
 
   document.getElementById('reset-demo-btn')?.addEventListener('click', async () => {
     resetDemoStore();
+    cmsDraft = null;
     publicContent = await fetchPublicContent();
     allLeads = await fetchLeads();
     renderLeadsList();
@@ -1046,11 +1150,50 @@ async function initAdmin() {
     }
   });
 
-  const existingSession = await getAdminSession();
-  if (existingSession) {
-    await enterAuthorizedApp(existingSession);
-  } else {
+  document.getElementById('admin-recovery-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const errBox = document.getElementById('recovery-error-box');
+    const submitBtn = document.getElementById('recovery-submit-btn');
+    errBox.hidden = true;
+    const password = document.getElementById('recovery-password').value;
+    const confirm = document.getElementById('recovery-password-confirm').value;
+    if (password !== confirm) {
+      errBox.textContent = 'Пароли не совпадают.';
+      errBox.hidden = false;
+      return;
+    }
+    submitBtn.disabled = true;
+    try {
+      await updateAdminPassword(password);
+      // Убираем токены восстановления из адресной строки
+      window.history.replaceState(null, '', window.location.pathname);
+      const sess = await getAdminSession();
+      if (!sess) throw new Error('Сессия недействительна. Войдите с новым паролем.');
+      await enterAuthorizedApp(sess);
+      showToast('Новый пароль сохранён');
+    } catch (err) {
+      errBox.textContent = err.message;
+      errBox.hidden = false;
+    } finally {
+      submitBtn.disabled = false;
+    }
+  });
+
+  let existingSession = null;
+  try {
+    existingSession = await getAdminSession();
+    if (existingSession && isPasswordRecoveryPending()) {
+      showPasswordRecoveryView();
+      return;
+    }
+    if (existingSession) {
+      await enterAuthorizedApp(existingSession);
+      return;
+    }
     showLoginView();
+  } catch (err) {
+    showLoginView();
+    showAuthError(err?.message || 'Не удалось загрузить данные админ-панели.');
   }
 }
 

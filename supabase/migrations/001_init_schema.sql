@@ -28,11 +28,8 @@ as $$
   select exists (
     select 1
     from public.admins a
-    where (auth.uid() is not null and a.user_id = auth.uid())
-       or (
-         coalesce(auth.jwt() ->> 'email', '') <> ''
-         and lower(a.email) = lower(auth.jwt() ->> 'email')
-       )
+    where auth.uid() is not null
+      and a.user_id = auth.uid()
   );
 $$;
 

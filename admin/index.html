@@ -60,6 +60,20 @@
           <div class="alert alert--error" id="auth-error-box" hidden></div>
           <div class="alert alert--success" id="auth-success-box" hidden></div>
         </form>
+
+        <form id="admin-recovery-form" class="form-grid" novalidate hidden>
+          <p class="auth-sub">Придумайте новый пароль для входа в админ-панель.</p>
+          <div class="field">
+            <label for="recovery-password">Новый пароль</label>
+            <input id="recovery-password" type="password" autocomplete="new-password" minlength="8" required />
+          </div>
+          <div class="field">
+            <label for="recovery-password-confirm">Повторите пароль</label>
+            <input id="recovery-password-confirm" type="password" autocomplete="new-password" minlength="8" required />
+          </div>
+          <button type="submit" class="btn btn--primary btn--block" id="recovery-submit-btn">Сохранить пароль</button>
+          <div class="alert alert--error" id="recovery-error-box" hidden></div>
+        </form>
       </div>
     </main>
 
